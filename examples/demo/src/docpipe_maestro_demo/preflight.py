@@ -68,7 +68,7 @@ def probe() -> tuple[str, str, str]:
 
 
 def readiness() -> tuple[str, str, str]:
-    if not config.TRANSPORT_VERIFIED:
+    if not config.model_access():
         return ("blocked", "unknown", "unknown")
     return probe()
 

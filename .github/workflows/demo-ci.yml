@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   companion:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     defaults:
       run:
         working-directory: examples/demo
@@ -15,13 +15,36 @@ jobs:
           fetch-tags: true
           persist-credentials: false
       - uses: astral-sh/setup-uv@v5
+      - name: Record hosted environment and prepare isolated runner filesystem
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports .tmp
+          {
+            printf 'ImageOS=%s ImageVersion=%s\n' "$ImageOS" "$ImageVersion"
+            cat /etc/os-release
+            uname -srm
+            id
+            docker version
+            strace --version
+            uv --version
+          } | tee reports/runner.txt
+          # Only merged-/usr links and system configuration. No registry pull,
+          # Docker socket in the container, host network, or privileged mode.
+          for link in bin lib lib64; do test -L "/$link"; done
+          image=$(tar -C / -cf - bin lib lib64 etc/ld.so.cache etc/fonts \
+            etc/ssl/certs/ca-certificates.crt etc/passwd etc/group etc/nsswitch.conf \
+            | docker import -)
+          [[ "$image" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "STUDIO_IMAGE=$image" >> "$GITHUB_ENV"
+          echo "UV_PYTHON_INSTALL_DIR=$RUNNER_TEMP/studio-python" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/studio-browsers" >> "$GITHUB_ENV"
       - run: uv python install 3.12
       - run: |
           uv lock --check
-          uv sync --locked --python 3.12 --group dev
+          uv sync --managed-python --locked --python 3.12 --group dev
           uv run --no-sync python -m playwright install chromium
-          mkdir -p reports
-          command -v strace
+          .venv/bin/python -VV | tee -a reports/runner.txt
           scripts/isolated.sh python scripts/verify.py install
       - run: |
           uv run --no-sync ruff format --check .
@@ -39,6 +62,9 @@ jobs:
         with:
           name: studio-deterministic
           path: |
+            examples/demo/reports/runner.txt
+            examples/demo/reports/verify-install.json
+            examples/demo/reports/verify-companion.json
             examples/demo/reports/companion-coverage.json
             examples/demo/reports/companion-tests.xml
             examples/demo/reports/transport.json

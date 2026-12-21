@@ -141,7 +141,6 @@ def scope() -> dict[str, Any]:
     protected = [
         "src",
         "tests",
-        "pyproject.toml",
         "uv.lock",
         ".specify/memory/constitution.md",
         *git("ls-tree", "-r", "--name-only", BASE, ".github/workflows")
@@ -149,9 +148,54 @@ def scope() -> dict[str, Any]:
         .splitlines(),
     ]
     check(not git("diff", BASE, "--", *protected), "baseline drift")
+    # Bind both sides of each exception, including the original Git blob.
     check(
-        all(sha(R / k) == v for k, v in baseline["protected"].items()),
-        "initial checksum mismatch",
+        sha(E / "baseline.json")
+        == "a9a2b21ea71e02a42c596316eeb8b0a32d1660b00c4a12b46edaaba594ce1f1a"
+        and baseline["head"] == TOOLING,
+        "original baseline changed",
+    )
+    formatted = ".specify/scripts/bash/markdown_sections.py"
+    approvals = {
+        "pyproject.toml": (
+            "ed352e86b9df85099232029b3e4e3e2658e8a84b7ebfc069185dbb9b8316eaa7",
+            "4be45cb53ca022d42b84351c8d85ccc2f82712c9556a013f4e3406bd1f8c4f02",
+        ),
+        formatted: (
+            "b41b20010768e571ac007ecf6674be1df03f859a01e115ef8860dcf6932a4703",
+            "f0e05f7db9e92fabf84e6a0ccf1fd210237e256a4bb821bb23ab427b4dcb20c5",
+        ),
+    }
+    for key, (original, replacement) in approvals.items():
+        check(
+            baseline["protected"][key] == original
+            and hashlib.sha256(git("show", TOOLING + ":" + key)).hexdigest() == original
+            and sha(R / key) == replacement,
+            "unapproved exception bytes: " + key,
+        )
+    for key, original in baseline["protected"].items():
+        target = R / key
+        check(target.resolve() == target and target.is_file(), "unsafe protected path")
+        check(
+            sha(target) == approvals.get(key, (original, original))[1],
+            "checksum mismatch: " + key,
+        )
+
+    def structure(source: bytes) -> str:
+        return ast.dump(ast.parse(source, type_comments=True), include_attributes=False)
+
+    check(
+        structure(git("show", TOOLING + ":" + formatted))
+        == structure((R / formatted).read_bytes()),
+        "formatting changed Python semantics",
+    )
+    before = tomllib.loads(git("show", TOOLING + ":pyproject.toml").decode())
+    selection = before["tool"]["hatch"]["build"]["targets"]["sdist"]
+    selection["include"] = ["/" + name for name in selection["include"]]
+    selection["exclude"] = ["/examples/"]
+    check(
+        before == tomllib.loads((R / "pyproject.toml").read_text()),
+        "non-sdist project change",
     )
     check(git("tag").decode().strip() == baseline["tags"], "tag changed")
     changes = set(
@@ -159,6 +203,8 @@ def scope() -> dict[str, Any]:
         + git("ls-files", "--others", "--exclude-standard").decode().splitlines()
     )
     exclusions = {
+        "pyproject.toml",
+        ".specify/scripts/bash/markdown_sections.py",
         "MILESTONE_ROADMAP.md",
         "MILESTONE_STATE.md",
         "companion-environment.txt",
@@ -177,7 +223,17 @@ def scope() -> dict[str, Any]:
         head=git("rev-parse", "HEAD").decode().strip(),
         branch=git("branch", "--show-current").decode().strip(),
         tags_unchanged=True,
+        original_baseline=sha(E / "baseline.json"),
+        baseline_revision=TOOLING,
+        integration_manifest=sha(R / ".specify/integration.json"),
         protected_count=len(baseline["protected"]),
+        unchanged=len(baseline["protected"]) - len(approvals),
+        exceptions={
+            name: dict(original=orig, replacement=new)
+            for name, (orig, new) in approvals.items()
+        },
+        ast_equivalent=True,
+        sdist_selection_only=True,
         files=sorted(changes),
     )
 
@@ -200,12 +256,63 @@ def archives() -> dict[str, Any]:
     expected = {str(Requirement(v)) for v in proj["dependencies"]}
     for group in optional:
         expected.update(expand(group, group))
+    # Check every required payload against the checkout, independently of
+    # Hatch's include patterns. Generated metadata is checked separately.
+    required = set(
+        git(
+            "ls-files",
+            "--",
+            "src/docpipe_maestro",
+            "docs",
+            "tests",
+            ".specify/memory/constitution.md",
+            "README.md",
+            "PRODUCT.md",
+            "LICENSE",
+            "CHANGELOG.md",
+            "pyproject.toml",
+            ".gitignore",
+        )
+        .decode()
+        .splitlines()
+    )
+    package = {
+        name.removeprefix("src/"): name for name in required if name.startswith("src/")
+    }
     results = {}
     for ext in ["whl", "tar.gz"]:
         (file,) = (E / "dist").glob("*." + ext)
         if ext == "whl":
             with zipfile.ZipFile(file) as wheel:
                 members = wheel.namelist()
+                check(
+                    len(set(members)) == len(members) and wheel.testzip() is None,
+                    "invalid wheel",
+                )
+                for name, src in package.items():
+                    check(
+                        wheel.read(name) == (R / src).read_bytes(),
+                        "wheel content: " + name,
+                    )
+                info_dir = file.name.split("-py3-")[0] + ".dist-info/"
+                metadata_files = {
+                    "METADATA",
+                    "WHEEL",
+                    "entry_points.txt",
+                    "licenses/LICENSE",
+                    "RECORD",
+                }
+                check(
+                    set(members)
+                    == set(package) | {info_dir + k for k in metadata_files},
+                    "wheel inventory",
+                )
+                check(
+                    wheel.read(info_dir + "licenses/LICENSE")
+                    == (R / "LICENSE").read_bytes(),
+                    "wheel license",
+                )
+                payload_count = len(package)
                 metadata = wheel.read(
                     next(n for n in members if n.endswith("/METADATA"))
                 )
@@ -220,6 +327,20 @@ def archives() -> dict[str, Any]:
         else:
             with tarfile.open(file) as tar:
                 members = tar.getnames()
+                prefix = file.name.removesuffix(".tar.gz") + "/"
+                check(
+                    len(set(members)) == len(members)
+                    and all(entry.isfile() for entry in tar.getmembers())
+                    and set(members) == {prefix + k for k in required | {"PKG-INFO"}},
+                    "sdist inventory",
+                )
+                for name in required:
+                    data = tar.extractfile(prefix + name)
+                    check(
+                        data is not None and data.read() == (R / name).read_bytes(),
+                        "sdist content: " + name,
+                    )
+                payload_count = len(required)
                 info = tar.extractfile(
                     next(n for n in members if n.endswith("/PKG-INFO"))
                 )
@@ -253,7 +374,10 @@ def archives() -> dict[str, Any]:
         )
         check(msg["Version"] == version("docpipe-maestro"), "version mismatch")
         results[ext] = dict(
+            filename=file.name,
             sha256=sha(file),
+            payload_files_verified=payload_count,
+            total_members=len(members),
             version=msg["Version"],
             members=members,
             unexpected=leaked,

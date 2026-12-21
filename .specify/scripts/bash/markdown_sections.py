@@ -44,10 +44,7 @@ def validate_section_selector(strategy: str, selector: object, *, present: bool)
         not isinstance(selector, str)
         or not selector
         or selector != selector.lower()
-        or any(
-            char not in "-_" and unicodedata.category(char)[0] not in "LN"
-            for char in selector
-        )
+        or any(char not in "-_" and unicodedata.category(char)[0] not in "LN" for char in selector)
     ):
         raise ValueError(
             "replace-section selector must be a non-empty lowercase anchor "
@@ -166,27 +163,29 @@ def replace_section(
 
     matches = [index for index, heading in enumerate(headings) if _anchor(heading[1]) == selector]
     if len(matches) != 1:
-        raise SectionReplacementError({
-            "code": "SECTION_NOT_FOUND" if not matches else "SECTION_AMBIGUOUS",
-            "preset": preset,
-            "contribution": contribution,
-            "artifact": artifact,
-            "selector": selector,
-            "match_count": len(matches),
-            "candidates": [
-                {"heading": headings[index][1], "line": headings[index][2]}
-                for index in matches
-            ],
-            "remediation": (
-                "Check the selector and current target headings."
-                if not matches else "Make the target heading anchors unique."
-            ),
-        })
+        raise SectionReplacementError(
+            {
+                "code": "SECTION_NOT_FOUND" if not matches else "SECTION_AMBIGUOUS",
+                "preset": preset,
+                "contribution": contribution,
+                "artifact": artifact,
+                "selector": selector,
+                "match_count": len(matches),
+                "candidates": [
+                    {"heading": headings[index][1], "line": headings[index][2]} for index in matches
+                ],
+                "remediation": (
+                    "Check the selector and current target headings."
+                    if not matches
+                    else "Make the target heading anchors unique."
+                ),
+            }
+        )
 
     index = matches[0]
     level, _, _, _, body_start = headings[index]
     body_end = next(
-        (heading[3] for heading in headings[index + 1:] if heading[0] <= level),
+        (heading[3] for heading in headings[index + 1 :] if heading[0] <= level),
         len(content),
     )
     if (
@@ -198,11 +197,7 @@ def replace_section(
         last_newline = content.rfind("\n")
         separator = "\r\n" if last_newline > 0 and content[last_newline - 1] == "\r" else "\n"
         replacement = separator + replacement
-    if (
-        replacement
-        and body_end < len(content)
-        and not replacement.endswith(("\n", "\r"))
-    ):
+    if replacement and body_end < len(content) and not replacement.endswith(("\n", "\r")):
         # Keep the following heading on its own line, using the line ending
         # that already precedes it in the target.
         replacement += "\r\n" if content.endswith("\r\n", 0, body_end) else content[body_end - 1]
@@ -225,10 +220,13 @@ def _main() -> int:
     try:
         content = args.input.read_bytes() if args.input else sys.stdin.buffer.read()
         result = replace_section(
-            content.decode("utf-8"), args.replacement.read_bytes().decode("utf-8"),
+            content.decode("utf-8"),
+            args.replacement.read_bytes().decode("utf-8"),
             base64.b64decode(args.selector, validate=True).decode("utf-8")
-            if args.selector_base64 else args.selector,
-            preset=args.preset, contribution=str(args.replacement),
+            if args.selector_base64
+            else args.selector,
+            preset=args.preset,
+            contribution=str(args.replacement),
             artifact=args.artifact,
         ).encode("utf-8")
         if args.output:

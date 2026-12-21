@@ -85,15 +85,16 @@ packages = ["src/docpipe_maestro"]
 
 [tool.hatch.build.targets.sdist]
 include = [
-    "src/",
-    "tests/",
-    "PRODUCT.md",
-    ".specify/memory/constitution.md",
-    "docs/",
-    "README.md",
-    "LICENSE",
-    "CHANGELOG.md",
+    "/src/",
+    "/tests/",
+    "/PRODUCT.md",
+    "/.specify/memory/constitution.md",
+    "/docs/",
+    "/README.md",
+    "/LICENSE",
+    "/CHANGELOG.md",
 ]
+exclude = ["/examples/"]
 
 [tool.ruff]
 target-version = "py311"

@@ -2,6 +2,7 @@
 
 import errno
 import json
+import os
 import socket
 import threading
 from collections.abc import Iterator
@@ -19,16 +20,41 @@ TARGETS = {
 DEMO = Path(__file__).resolve().parents[2]
 
 
-def isolated() -> None:
+def isolated() -> str:
+    """Verify kernel state before any fixed-port listener or model request."""
+    mapping = Path("/proc/self/uid_map").read_text().split()
+    status = Path("/proc/self/status").read_text().splitlines()
+    caps = next(line.split()[1] for line in status if line.startswith("CapEff:"))
+    sandbox = (
+        Path("/.dockerenv").is_file()
+        and os.geteuid() != 0
+        and int(caps, 16) == 0
+        and any(line.split() == ["NoNewPrivs:", "1"] for line in status)
+    )
+    mapped = (
+        len(mapping) == 3
+        and mapping[0] == "0"
+        and mapping[2] == "1"
+        and os.geteuid() == 0
+    )
+
     if (
         socket.if_nameindex() != [(1, "lo")]
-        or len(Path("/proc/self/uid_map").read_text().split()) != 3
-        or int(Path("/proc/self/uid_map").read_text().split()[2]) != 1
+        or not (mapped or sandbox)
+        or any(
+            line.split()[0] != "lo"
+            for line in Path("/proc/net/route").read_text().splitlines()[1:]
+        )
     ):
         raise RuntimeError("Run via scripts/isolated.sh")
     with socket.socket() as sock:
         if sock.connect_ex(("192.0.2.1", 11435)) != errno.ENETUNREACH:
             raise RuntimeError("Network boundary absent")
+    return (
+        "mapped user and network namespaces"
+        if mapped
+        else "Docker network none, non-root, zero capabilities"
+    )
 
 
 class Server:
@@ -46,6 +72,8 @@ class Server:
 
     def respond(self, path: str, data: dict[str, Any]) -> tuple[int, Any]:
         if path == "/hop" or path.startswith("http"):
+            return 400, {}
+        if path not in {"/api/embed", "/api/generate", "/api/show", "/api/tags"}:
             return 400, {}
         if "embed" in path:
             self.embeds += 1

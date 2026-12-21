@@ -61,6 +61,16 @@ def main() -> None:
                 os.chdir(root / "work")
                 os.environ["HOME"] = str(root / "work")
                 logging.disable(logging.CRITICAL)
+                if valid:
+                    try:
+                        config.install_transport()
+                    except (OSError, ImportError, RuntimeError):
+                        if config.build_approved():
+                            raise
+                        print(
+                            "Unverified installation. Model traffic blocked.",
+                            file=sys.stderr,
+                        )
                 import uvicorn
 
                 from .app import create

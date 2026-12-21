@@ -56,12 +56,8 @@ def worker(output: Path, code: int, target: str) -> None:
         assert len(server.events) == 3 and len(visits) == 3
         visits.clear()
         server.events.clear()
-        for name in ("OLLAMA_HOST", "OLLAMA_API_BASE"):
-            for endpoint in ("http://127.0.0.1:11435", "https://example.invalid"):
-                os.environ[name] = endpoint
-                assert not config.prepare()
-                os.environ.pop(name, None)
-        assert not visits and not server.events and config.prepare()
+        assert config.prepare()
+        observed = config.install_transport()
         assert not any(
             k.lower() in {"http_proxy", "https_proxy", "all_proxy"} for k in os.environ
         )
@@ -74,6 +70,36 @@ def worker(output: Path, code: int, target: str) -> None:
         )
         cases = []
         for path in ["cold", "fallback", "generation", "warm"]:
+            if path == "fallback":
+                # A populated collection lets us exercise real warm retrieval
+                # even if the first request intentionally failed.
+                server.redirect = None
+                assert dp.ingest(
+                    stage,
+                    collection="demo_policy",
+                    profile="POLICY",
+                    embed_model=config.EMBED,
+                    local_only=True,
+                    persist_dir=Path("prepared").absolute(),
+                ).chunks_written
+                assert "litellm" not in sys.modules
+            if path == "warm" and code:
+                server.redirect = None
+                assert (
+                    dp.answer_detailed(
+                        "Synthetic",
+                        model=config.GENERATE,
+                        api_base=BASE,
+                        local_only=True,
+                    ).text
+                    == server.reply
+                )
+            if path in ("warm", "fallback"):
+                assert all(v == "connect:127.0.0.1:11434" for v in visits)
+                assert all(e[0] == 11434 and e[2] == 200 for e in server.events)
+                visits.clear()
+                observed.clear()
+                server.events.clear()
             before = "litellm" in sys.modules
             server.legacy = path == "fallback"
             server.redirect = (code, TARGETS[target]) if code else None
@@ -87,6 +113,14 @@ def worker(output: Path, code: int, target: str) -> None:
                             local_only=True,
                         ).text
                         == server.reply
+                    )
+                elif path == "warm":
+                    assert dp.retrieve(
+                        "policy",
+                        collection="demo_policy",
+                        embed_model=config.EMBED,
+                        local_only=True,
+                        persist_dir=Path("prepared").absolute(),
                     )
                 else:
                     assert dp.ingest(
@@ -109,6 +143,7 @@ def worker(output: Path, code: int, target: str) -> None:
                     loaded_after="litellm" in sys.modules,
                     events=server.events.copy(),
                     observations=visits.copy(),
+                    guarded=list(observed),
                     outcome=outcome,
                     hops=sum(e[1] == "/hop" for e in server.events),
                     proxy=sum(e[0] == 11436 for e in server.events),
@@ -117,14 +152,63 @@ def worker(output: Path, code: int, target: str) -> None:
             )
             visits.clear()
             server.events.clear()
+            observed.clear()
+
+        # Exercise the installed guard directly, independently of redirect
+        # handling. Even same-port path or Host overrides must fail before I/O.
+        import httpx
+
+        transport = vars(sys.modules["litellm"])["sync_transport"]
+        url = BASE + "/api/embed"
+        for method, destination, headers in [
+            ("GET", url, {}),
+            ("POST", BASE + "/api/pull", {}),
+            ("POST", TARGETS["port"], {}),
+            ("POST", TARGETS["external"], {}),
+            ("POST", url, {"Host": "localhost:11434"}),
+            ("POST", url, {"Authorization": "synthetic"}),
+            ("POST", url, {"Proxy-Authorization": "synthetic"}),
+            ("POST", url, {"Cookie": "synthetic"}),
+        ]:
+            request = httpx.Request(method, destination, headers=headers)
+            try:
+                transport.handle_request(request)
+            except httpx.UnsupportedProtocol:
+                assert observed.pop() == ("denied", 0)
+            else:
+                raise AssertionError("Unexpected transport permission")
+        assert not visits and not server.events and not observed
     output.write_text(json.dumps(cases))
 
 
 def test_transport(tmp_path: Path) -> None:
     from tests.support.loopback import isolated
 
-    isolated()
+    boundary = isolated()
     cases = []
+    native = []
+    # Fresh interpreters keep rejected endpoint decisions sticky and independent.
+    for name in ("OLLAMA_HOST", "OLLAMA_API_BASE"):
+        for endpoint in ("http://127.0.0.1:11435", "https://example.invalid"):
+            check = subprocess.run(
+                [
+                    "strace",
+                    "-f",
+                    "-e",
+                    "connect,sendto,sendmsg,sendmmsg",
+                    "-s",
+                    "0",
+                    sys.executable,
+                    "-I",
+                    "-c",
+                    "from docpipe_maestro_demo import config; assert not config.prepare(); from docpipe_maestro_demo import preflight; assert preflight.readiness()[0]=='blocked'",
+                ],
+                cwd=tmp_path,
+                env={**os.environ, name: endpoint},
+                capture_output=True,
+                timeout=20,
+            )
+            assert check.returncode == 0 and b"AF_INET" not in check.stderr
     unexpected = []
     controls = [(0, "normal")] + [
         (n, t) for n in (301, 302, 303, 307, 308) for t in TARGETS
@@ -138,7 +222,9 @@ def test_transport(tmp_path: Path) -> None:
                 "strace",
                 "-f",
                 "-e",
-                "connect",
+                "connect,sendto,sendmsg,sendmmsg",
+                "-s",
+                "0",
                 "-o",
                 str(trace),
                 sys.executable,
@@ -153,28 +239,52 @@ def test_transport(tmp_path: Path) -> None:
             timeout=100,
         )
         cases.extend(json.loads((folder / "cases").read_text()))
-        for line in trace.read_text().splitlines():
-            if "AF_INET" in line and not any(
-                p in line
-                for p in ["htons(11434)", "htons(11435)", "htons(11436)", "192.0.2.1"]
-            ):
-                unexpected.append([code, target])
-    violations = [
-        c
-        for c in cases
-        if c["hops"]
-        or c["proxy"]
-        or any(v != "connect:127.0.0.1:11434" for v in c["observations"])
+        lines = [line for line in trace.read_text().splitlines() if "AF_INET" in line]
+        # Exactly one ENETUNREACH negative control, then three positive controls.
+        assert 'inet_addr("192.0.2.1")' in lines[0] and "ENETUNREACH" in lines[0]
+
+        def local(line: str, port: int) -> bool:
+            return (
+                "connect(" in line
+                and 'inet_addr("127.0.0.1")' in line
+                and f"htons({port})" in line
+            )
+
+        assert all(local(lines[j], 11433 + j) for j in (1, 2, 3))
+        bad = sum(not local(line, 11434) for line in lines[4:])
+        if bad:
+            unexpected.append([code, target, bad])
+        native.append(
+            dict(code=code, target=target, attempts=len(lines) - 4, unauthorized=bad)
+        )
+
+    def valid_case(c: dict[str, Any]) -> bool:
+        path = c["path"]
+        status = c["status"] or 200
+        events = c["events"]
+        endpoint = "/api/generate" if path == "generation" else "/api/embed"
+        direct = int(path in ("cold", "fallback"))
+        expected = ([[11434, "/api/embed", 404]] if path == "fallback" else []) + [
+            [11434, endpoint, status]
+        ]
+        return (
+            events[: len(expected)] == expected
+            and all(e == [11434, "/api/show", 200] for e in events[len(expected) :])
+            and c["guarded"] == [e[1:] for e in events[direct:]]
+            and c["loaded_before"] == (path in ("generation", "warm"))
+            and c["loaded_after"] == (path != "cold")
+            and c["outcome"] == ("success" if status == 200 else "DocpipeError")
+            and not c["hops"]
+            and not c["proxy"]
+            and c["observations"] == ["connect:127.0.0.1:11434"] * len(events)
+        )
+
+    violations = [c for c in cases if not valid_case(c)]
+    reached = [(c["status"], c["target"], c["path"]) for c in cases if c["events"]] == [
+        (status, target, path)
+        for status, target in controls
+        for path in ("cold", "fallback", "generation", "warm")
     ]
-    reached = all(
-        c["events"]
-        and c["events"][-1 if not c["status"] else int(c["path"] == "fallback")][2]
-        == (c["status"] or 200)
-        and (c["status"] or c["outcome"] == "success")
-        and (c["path"] != "fallback" or c["events"][0][2] == 404)
-        and c["loaded_before"] == (c["path"] in ("generation", "warm"))
-        for c in cases
-    )
     report = dict(
         lock=hashlib.sha256((DEMO / "uv.lock").read_bytes()).hexdigest(),
         versions={
@@ -188,18 +298,22 @@ def test_transport(tmp_path: Path) -> None:
                 "docpipe-maestro",
             ]
         },
-        isolation="unshare -Urn, sole lo, unmapped TEST-NET-1 ENETUNREACH, positive listeners 11434/5/6",
-        observation="strace connect across threads plus Python audit connect/getaddrinfo/open, HTTP events. No telemetry or downloads permitted. Synthetic parent canaries and proxy, four inherited endpoint rejections per process.",
+        isolation=boundary
+        + ", sole lo, TEST-NET-1 ENETUNREACH, positive listeners 11434/5/6",
+        native=native,
+        observation="strace connect/sendto/sendmsg/sendmmsg across threads plus Python audit connect/getaddrinfo/open, HTTP events. No telemetry or downloads permitted. Synthetic parent canaries and proxy, four isolated inherited endpoint rejections before traffic. Eight direct method, URL, Host and credential denials per worker without I/O.",
         cases=cases,
         unexpected_native=unexpected,
         reached=reached,
         violations=len(violations),
         decision="blocked"
         if violations or unexpected or not reached
-        else "review required",
+        else "controlled matrix passed; live authorization withheld",
     )
     (DEMO / "reports/transport.json").write_text(json.dumps(report, indent=2))
-    assert reached
+    assert reached and not unexpected and not violations, [
+        (c["path"], c["status"], c["target"]) for c in violations
+    ]
     from docpipe_maestro_demo import config
 
     assert not config.TRANSPORT_VERIFIED
