@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docpipe Maestro Studio</title>
+<link rel="icon" href="/logo.svg"><link rel="stylesheet" href="/styles.css">
+<script type="module" src="/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#heading">Skip to content</a>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+<symbol id="refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1.6 7M20 4v6h-6"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4"/></symbol>
+<symbol id="server" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h1m-1 11h1"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+</svg>
+<header><div class="wrap bar">
+<div class="brand"><img alt="" src="/logo.svg" width="37" height="37">Docpipe Maestro <span>Studio</span></div>
+<nav aria-label="Primary"><a href="#dashboard"><svg><use href="#grid"/></svg>Dashboard</a><a href="#query"><svg><use href="#search"/></svg>Query</a></nav>
+<div class="identity"><span class="badge" id="live">Connecting</span><small id="version"></small></div>
+</div></header>
+<main class="wrap">
+<div class="title"><div><h1 id="heading" tabindex="-1">Dashboard</h1><p id="subtitle"></p></div><button id="refreshBtn"><svg><use href="#refresh"/></svg>Refresh status</button></div>
+<div role="status" id="pending"></div><div role="alert" id="failure"></div>
+<section id="dashboard" aria-label="Dashboard">
+<div class="panels">
+<article class="card collection">
+<div class="hero">
+<svg class="art" viewBox="0 0 250 166" aria-hidden="true">
+<defs>
+<linearGradient id="top" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e1dcff"/></linearGradient>
+<linearGradient id="edge"><stop stop-color="#9d91ff"/><stop offset=".52" stop-color="#7061ed"/><stop offset="1" stop-color="#4d40c5"/></linearGradient>
+<pattern id="lines" width="60" height="32" patternUnits="userSpaceOnUse"><path d="M0 16 30 0l30 16-30 16Z" fill="none" stroke="#bab1ff" stroke-width=".7"/></pattern>
+<g id="sheet"><path d="M48 54v8q0 4 5 7l66 35q6 3 12 0l66-35q5-3 5-7v-8" fill="url(#edge)"/><path d="M53 48 119 13q6-3 12 0l66 35q10 6 0 12l-66 35q-6 3-12 0L53 60q-10-6 0-12" fill="url(#top)" stroke="#b3a9ff"/></g>
+</defs>
+<rect width="250" height="166" fill="url(#lines)" opacity=".46"/>
+<use href="#sheet" y="49"/><use href="#sheet" y="26"/><use href="#sheet" y="3"/>
+<path d="m95 45 45 24m-59-16 31 16m-3-32 44 24" stroke="#8576ef" stroke-width="5" stroke-linecap="round"/>
+<g fill="#7669ed"><path d="M205 11q0 14 12 14-12 0-12 14 0-14-12-14 12 0 12-14"/><circle cx="38" cy="94" r="4"/><circle cx="217" cy="120" r="3"/></g>
+</svg>
+<div class="eyebrow">Sample collection</div>
+<h2>demo_policy</h2><span class="badge" id="collectionState">Checking</span>
+<p>Five public policy documents<br>for exploring local retrieval.</p>
+</div>
+<div class="metrics"><div><strong id="sources">—</strong>Sources</div><div><strong id="children">—</strong>Child chunks</div><div><strong id="parents">—</strong>Parent sections</div></div>
+<div class="pad" id="next"><div class="actions"><button class="primary" id="setup" disabled><svg><use href="#file"/></svg>Initialize sample collection</button><a id="go" href="#query" hidden>Go to Query</a></div><p id="reason"></p></div>
+</article>
+<article class="card pad readiness">
+<h2><svg><use href="#server"/></svg>Model readiness</h2>
+<div class="row"><div><small>Local service</small>Ollama</div><span class="badge" id="service">Checking</span></div>
+<div class="row"><div><small>Embedding</small>ollama/nomic-embed-text</div><span class="badge" id="embedding">Checking</span></div>
+<div class="row"><div><small>Generation</small>ollama/llama3.2</div><span class="badge" id="generation">Checking</span></div>
+<div id="issues"></div>
+</article>
+</div>
+<div id="summary" role="status"></div>
+<dialog id="confirm" aria-labelledby="prompt"><h2 id="prompt">Initialize sample collection?</h2>
+<p>Studio will index these public samples with the POLICY profile in its separate local store. Unchanged files are skipped.</p>
+<ul><li>hr_leave_policy.md</li><li>travel_expenses_policy.md</li><li>information_security_policy.md</li><li>incident_response_runbook.md</li><li>procurement_vendor_policy.md</li></ul>
+<div class="actions"><button id="cancel" autofocus>Cancel</button><button class="primary" id="proceed">Confirm indexing</button></div></dialog>
+<article class="card pad inspect"><h2><svg><use href="#file"/></svg>Indexed sources</h2><p id="details"></p><div id="records"></div></article>
+</section>
+<section id="query" aria-label="Query" hidden>
+<form id="searchForm" autocomplete="off" novalidate>
+<div class="panels">
+<div>
+<article class="card pad">
+<h2><label for="question">Your question</label></h2>
+<textarea id="question" rows="4" placeholder="Ask about a policy…" aria-describedby="validation count"></textarea>
+<div class="count"><span id="validation" role="alert"></span><small id="count"></small></div>
+<small>Suggested question</small>
+<button id="suggest" type="button">How many days of paid annual leave do full-time employees receive each calendar year?</button>
+<div class="actions"><button id="retrieve" class="primary" type="submit" disabled><svg><use href="#search"/></svg>Retrieve evidence</button><button type="submit" id="ask" disabled>Generate answer</button></div>
+<p id="guidance"></p><a id="back" href="#dashboard">Check Dashboard</a>
+</article>
+<article aria-live="polite" id="answer" class="card pad" hidden></article>
+</div>
+<aside class="card pad options">
+<h2>Search options</h2>
+<label for="searcher">Search method</label>
+<select id="searcher"><option value="fts5_hybrid">Hybrid · keyword + vector</option><option value="default">Default · vector</option></select>
+<div class="pair"><div><label for="limit">Result limit</label><input id="limit" type="number" value="5" min="1" max="10" required aria-describedby="help validation"></div>
+<div><label for="threshold">Threshold</label><input id="threshold" type="number" step="any" min="0" max="1" placeholder="None" aria-describedby="help validation"></div></div>
+<small id="help">Choose 1–10 final results. More candidates may be searched. The optional threshold (0–1) applies to child matches before expansion. Scores rank matches and do not measure confidence.</small>
+<label><input type="checkbox" id="parentsOption" checked>Expand to parent sections</label>
+<label><input type="checkbox" id="cross" checked>Follow cross-references</label>
+<small>Additional cross-document excerpts require full sections. Notes added at indexing remain visible.</small>
+</aside>
+</div>
+</form>
+<section id="results" class="card pad" aria-label="Evidence" aria-live="polite"></section>
+</section>
+<footer><span><svg><use href="#lock"/></svg>Local only</span><span>PII policy off for public samples</span><span id="revision"></span></footer>
+</main>
+</body></html>

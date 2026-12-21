@@ -1,0 +1,47 @@
+name: Studio companion
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  companion:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/demo
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+      - run: uv python install 3.12
+      - run: |
+          uv lock --check
+          uv sync --locked --python 3.12 --group dev
+          uv run --no-sync python -m playwright install chromium
+          mkdir -p reports
+          command -v strace
+          scripts/isolated.sh python scripts/verify.py install
+      - run: |
+          uv run --no-sync ruff format --check .
+          uv run --no-sync ruff check .
+          uv run --no-sync ruff check --select S src scripts
+          uv run --no-sync mypy --strict src scripts tests
+      - name: Controlled providers, engine, contract and Chromium
+        run: |
+          scripts/isolated.sh pytest -v tests/integration/test_transport.py
+          scripts/isolated.sh pytest -v tests/integration/test_store_lifecycle.py
+          scripts/isolated.sh pytest -v --junitxml=reports/companion-tests.xml --cov=docpipe_maestro_demo --cov-branch --cov-fail-under=80 --cov-report=term-missing --cov-report=json:reports/companion-coverage.json
+          scripts/isolated.sh python scripts/verify.py companion
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-deterministic
+          path: |
+            examples/demo/reports/companion-coverage.json
+            examples/demo/reports/companion-tests.xml
+            examples/demo/reports/transport.json
+            examples/demo/reports/persistence.json
+            examples/demo/reports/refusal.json
+            examples/demo/reports/dashboard.png
