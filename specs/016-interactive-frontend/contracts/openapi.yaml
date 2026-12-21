@@ -1,0 +1,1121 @@
+openapi: 3.1.0
+info:
+  title: Docpipe Maestro Studio
+  version: 1.0.0
+  description: Feature 016 design contract. See http.md for byte limits, strict decoding, error codes, origin
+    checks and cross-field invariants.
+servers:
+- url: http://127.0.0.1:{port}
+  variables:
+    port:
+      default: '8766'
+      description: Effective validated launch port
+paths:
+  /api/v1/health:
+    get:
+      operationId: health
+      summary: Read local installation identity
+      parameters:
+      - name: Origin
+        in: header
+        required: false
+        description: Exact running origin when present. Mandatory on POST.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Read local installation identity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '403':
+          description: Forbidden authority, origin, locality or policy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '422':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '500':
+          description: Engine or internal failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        default:
+          description: Other normalized application failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+  /api/v1/preflight:
+    get:
+      operationId: preflight
+      summary: Check service, model inventory and collection state
+      parameters:
+      - name: Origin
+        in: header
+        required: false
+        description: Exact running origin when present. Mandatory on POST.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Check service, model inventory and collection state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preflight'
+        '403':
+          description: Forbidden authority, origin, locality or policy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '409':
+          description: Busy, setup, integrity or compatibility conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '422':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '500':
+          description: Engine or internal failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        default:
+          description: Other normalized application failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+  /api/v1/collection:
+    get:
+      operationId: collection
+      summary: Read verified manifest statistics
+      parameters:
+      - name: Origin
+        in: header
+        required: false
+        description: Exact running origin when present. Mandatory on POST.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Read verified manifest statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+        '403':
+          description: Forbidden authority, origin, locality or policy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '409':
+          description: Busy, setup, integrity or compatibility conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '422':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '500':
+          description: Engine or internal failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '503':
+          description: Unavailable dependency or service
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        default:
+          description: Other normalized application failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+  /api/v1/setup:
+    post:
+      operationId: setup
+      summary: Initialize the confirmed bundled sample
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        description: Exact running origin when present. Mandatory on POST.
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetupRequest'
+      responses:
+        '200':
+          description: Initialize the confirmed bundled sample
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Setup'
+        '403':
+          description: Forbidden authority, origin, locality or policy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '409':
+          description: Busy, setup, integrity or compatibility conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '413':
+          description: Body larger than 16384 bytes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '415':
+          description: Unsupported content type or encoding
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '422':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '500':
+          description: Engine or internal failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '503':
+          description: Unavailable dependency or service
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        default:
+          description: Other normalized application failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+  /api/v1/retrieve:
+    post:
+      operationId: retrieve
+      summary: Search without generation
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        description: Exact running origin when present. Mandatory on POST.
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetrieveRequest'
+      responses:
+        '200':
+          description: Search without generation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Retrieval'
+        '403':
+          description: Forbidden authority, origin, locality or policy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '409':
+          description: Busy, setup, integrity or compatibility conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '413':
+          description: Body larger than 16384 bytes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '415':
+          description: Unsupported content type or encoding
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '422':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '500':
+          description: Engine or internal failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '503':
+          description: Unavailable dependency or service
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        default:
+          description: Other normalized application failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+  /api/v1/ask:
+    post:
+      operationId: ask
+      summary: Retrieve and return a buffered answer or a distinct refusal
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        description: Exact running origin when present. Mandatory on POST.
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AskRequest'
+      responses:
+        '200':
+          description: Retrieve and return a buffered answer or a distinct refusal
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/Answer'
+                - $ref: '#/components/schemas/Empty'
+                - $ref: '#/components/schemas/Absent'
+        '403':
+          description: Forbidden authority, origin, locality or policy
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/Failure'
+                - $ref: '#/components/schemas/Failed'
+        '409':
+          description: Busy, setup, integrity or compatibility conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '413':
+          description: Body larger than 16384 bytes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '415':
+          description: Unsupported content type or encoding
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '422':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '500':
+          description: Engine or internal failure
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/Failure'
+                - $ref: '#/components/schemas/Failed'
+        '503':
+          description: Unavailable dependency or service
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/Failure'
+                - $ref: '#/components/schemas/Unavailable'
+        default:
+          description: Other normalized application failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+components:
+  schemas:
+    SetupRequest:
+      type: object
+      additionalProperties: false
+      properties: {}
+    RetrieveRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - question
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          pattern: \S
+          description: Length after trimming. Apply HTTP input rules before validation.
+        searcher:
+          type: string
+          enum:
+          - fts5_hybrid
+          - default
+          default: fts5_hybrid
+        top_k:
+          type: integer
+          minimum: 1
+          maximum: 10
+          default: 5
+          description: Strict integer token. Reject decimals, exponents, booleans and strings.
+        threshold:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          maximum: 1
+          default: null
+        expand_parent:
+          type: boolean
+          default: true
+        follow_crossrefs:
+          type: boolean
+          description: Defaults to the effective expand_parent value.
+      if:
+        properties:
+          expand_parent:
+            const: false
+        required:
+        - expand_parent
+      then:
+        properties:
+          follow_crossrefs:
+            const: false
+    AskRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - question
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          pattern: \S
+          description: Length after trimming. Apply HTTP input rules before validation.
+        searcher:
+          type: string
+          enum:
+          - fts5_hybrid
+          - default
+          default: fts5_hybrid
+        top_k:
+          type: integer
+          minimum: 1
+          maximum: 10
+          default: 5
+          description: Strict integer token. Reject decimals, exponents, booleans and strings.
+        threshold:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          maximum: 1
+          default: null
+        expand_parent:
+          const: true
+        follow_crossrefs:
+          type: boolean
+          description: Defaults to the effective expand_parent value.
+    Filename:
+      type: string
+      enum:
+      - hr_leave_policy.md
+      - travel_expenses_policy.md
+      - information_security_policy.md
+      - incident_response_runbook.md
+      - procurement_vendor_policy.md
+    Source:
+      type: object
+      additionalProperties: false
+      required:
+      - source
+      - doc_version
+      - profile
+      - size
+      - ingested_at
+      - children
+      - parents
+      properties:
+        source:
+          $ref: '#/components/schemas/Filename'
+        doc_version:
+          type: string
+          pattern: ^[0-9a-f]{12}$
+        profile:
+          const: POLICY
+        size:
+          type: integer
+          minimum: 0
+        ingested_at:
+          type: string
+          format: date-time
+        children:
+          type: integer
+          minimum: 0
+        parents:
+          type: integer
+          minimum: 0
+    Collection:
+      type: object
+      additionalProperties: false
+      required:
+      - collection
+      - embed_model
+      - embed_dim
+      - total_sources
+      - total_children
+      - total_parents
+      - sources
+      properties:
+        collection:
+          const: demo_policy
+        embed_model:
+          enum:
+          - ollama/nomic-embed-text
+          - null
+        embed_dim:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+        total_sources:
+          type: integer
+          minimum: 0
+          maximum: 5
+        total_children:
+          type: integer
+          minimum: 0
+        total_parents:
+          type: integer
+          minimum: 0
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+          minItems: 0
+          maxItems: 5
+    Ingest:
+      type: object
+      additionalProperties: false
+      required:
+      - collection
+      - embed_model
+      - ingested
+      - skipped
+      - chunks_written
+      - parents_written
+      properties:
+        collection:
+          const: demo_policy
+        embed_model:
+          const: ollama/nomic-embed-text
+        ingested:
+          type: array
+          items:
+            $ref: '#/components/schemas/Filename'
+          minItems: 0
+          maxItems: 5
+          uniqueItems: true
+        skipped:
+          type: array
+          items:
+            $ref: '#/components/schemas/Filename'
+          minItems: 0
+          maxItems: 5
+          uniqueItems: true
+        chunks_written:
+          type: integer
+          minimum: 0
+        parents_written:
+          type: integer
+          minimum: 0
+    Metadata:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - source
+      - doc_version
+      - section
+      - clause
+      - page
+      - chunk_index
+      - embed_model
+      properties:
+        type:
+          type: string
+          enum:
+          - child
+          - parent
+        source:
+          $ref: '#/components/schemas/Filename'
+        doc_version:
+          type: string
+          pattern: ^[0-9a-f]{12}$
+        section:
+          type: string
+        clause:
+          type:
+          - string
+          - 'null'
+        page:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+        chunk_index:
+          type: integer
+          minimum: 0
+        embed_model:
+          const: ollama/nomic-embed-text
+    Evidence:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - text
+      - parent_id
+      - score
+      - metadata
+      properties:
+        id:
+          type: string
+          minLength: 1
+        text:
+          type: string
+          minLength: 1
+        parent_id:
+          type:
+          - string
+          - 'null'
+        score:
+          type: number
+          minimum: 0
+          maximum: 1
+        metadata:
+          $ref: '#/components/schemas/Metadata'
+      if:
+        properties:
+          metadata:
+            properties:
+              type:
+                const: parent
+      then:
+        properties:
+          parent_id:
+            type: 'null'
+      else:
+        properties:
+          parent_id:
+            type: string
+            minLength: 1
+    Parent:
+      allOf:
+      - $ref: '#/components/schemas/Evidence'
+      - properties:
+          parent_id:
+            type: 'null'
+    Generation:
+      type: object
+      additionalProperties: false
+      required:
+      - text
+      - model
+      - finish_reason
+      - truncated
+      - prompt_tokens
+      - completion_tokens
+      - reasoning_tokens
+      - total_tokens
+      - elapsed_seconds
+      properties:
+        text:
+          type: string
+          minLength: 1
+        model:
+          const: ollama/qwen3.5:4b
+        finish_reason:
+          type:
+          - string
+          - 'null'
+        truncated:
+          type: boolean
+        prompt_tokens:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        completion_tokens:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        reasoning_tokens:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        total_tokens:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        elapsed_seconds:
+          type: number
+          minimum: 0
+    Refusal:
+      allOf:
+      - $ref: '#/components/schemas/Generation'
+      - properties:
+          text:
+            const: Not found in the provided context.
+          finish_reason:
+            const: null
+          truncated:
+            const: false
+          prompt_tokens:
+            const: null
+          completion_tokens:
+            const: null
+          reasoning_tokens:
+            const: null
+          total_tokens:
+            const: null
+          elapsed_seconds:
+            const: 0
+    Problem:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - action
+      properties:
+        code:
+          type: string
+          enum:
+          - forbidden
+          - locality_blocked
+          - policy_blocked
+          - not_found
+          - method_not_allowed
+          - busy
+          - setup_required
+          - unsafe_store
+          - model_mismatch
+          - sample_invalid
+          - too_large
+          - unsupported_media
+          - invalid_request
+          - service_unavailable
+          - embedding_missing
+          - generation_missing
+          - missing_extra
+          - credential_error
+          - registry_error
+          - unsupported_format
+          - status_unavailable
+          - engine_error
+          - internal_error
+        message:
+          type: string
+          minLength: 1
+        action:
+          type: string
+          minLength: 1
+    Health:
+      type: object
+      additionalProperties: false
+      required:
+      - outcome
+      - local_only
+      - elapsed_seconds
+      - app
+      - engine_version
+      - revision
+      - dirty
+      - embed_model
+      - generation_model
+      - pii_policy_enabled
+      properties:
+        outcome:
+          const: health
+        local_only:
+          const: true
+        elapsed_seconds:
+          type: number
+          minimum: 0
+        app:
+          const: Docpipe Maestro Studio
+        engine_version:
+          type: string
+          minLength: 1
+        revision:
+          type:
+          - string
+          - 'null'
+        dirty:
+          type:
+          - boolean
+          - 'null'
+        embed_model:
+          const: ollama/nomic-embed-text
+        generation_model:
+          const: ollama/qwen3.5:4b
+        pii_policy_enabled:
+          const: false
+    Preflight:
+      type: object
+      additionalProperties: false
+      required:
+      - outcome
+      - local_only
+      - elapsed_seconds
+      - service
+      - embedding
+      - generation
+      - collection_state
+      - issues
+      properties:
+        outcome:
+          const: preflight
+        local_only:
+          const: true
+        elapsed_seconds:
+          type: number
+          minimum: 0
+        service:
+          type: string
+          enum:
+          - reachable
+          - unavailable
+          - invalid
+          - blocked
+        embedding:
+          type: string
+          enum:
+          - present
+          - missing
+          - unknown
+        generation:
+          type: string
+          enum:
+          - present
+          - missing
+          - unknown
+        collection_state:
+          type: string
+          enum:
+          - empty
+          - partial
+          - ready
+          - model_mismatch
+          - unsafe
+          - unavailable
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/Problem'
+    Status:
+      type: object
+      additionalProperties: false
+      required:
+      - outcome
+      - local_only
+      - elapsed_seconds
+      - collection_state
+      - status
+      properties:
+        outcome:
+          const: collection
+        local_only:
+          const: true
+        elapsed_seconds:
+          type: number
+          minimum: 0
+        collection_state:
+          type: string
+          enum:
+          - empty
+          - partial
+          - ready
+        status:
+          $ref: '#/components/schemas/Collection'
+    Setup:
+      type: object
+      additionalProperties: false
+      required:
+      - outcome
+      - local_only
+      - elapsed_seconds
+      - ingest
+      - status
+      properties:
+        outcome:
+          const: initialized
+        local_only:
+          const: true
+        elapsed_seconds:
+          type: number
+          minimum: 0
+        ingest:
+          $ref: '#/components/schemas/Ingest'
+        status:
+          $ref: '#/components/schemas/Collection'
+    Retrieval:
+      type: object
+      additionalProperties: false
+      required:
+      - outcome
+      - local_only
+      - elapsed_seconds
+      - retrieval_seconds
+      - evidence
+      properties:
+        outcome:
+          const: retrieval_only
+        local_only:
+          const: true
+        elapsed_seconds:
+          type: number
+          minimum: 0
+        retrieval_seconds:
+          type: number
+          minimum: 0
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+          minItems: 0
+          maxItems: 10
+    Answer:
+      type: object
+      additionalProperties: false
+      required:
+      - outcome
+      - local_only
+      - elapsed_seconds
+      - retrieval_seconds
+      - evidence
+      - generation
+      properties:
+        outcome:
+          const: generated_answer
+        local_only:
+          const: true
+        elapsed_seconds:
+          type: number
+          minimum: 0
+        retrieval_seconds:
+          type: number
+          minimum: 0
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Parent'
+          minItems: 1
+          maxItems: 10
+        generation:
+          allOf:
+          - $ref: '#/components/schemas/Generation'
+          - properties:
+              text:
+                not:
+                  const: Not found in the provided context.
+    Empty:
+      type: object
+      additionalProperties: false
+      required:
+      - outcome
+      - local_only
+      - elapsed_seconds
+      - retrieval_seconds
+      - evidence
+      - generation
+      properties:
+        outcome:
+          const: empty_context_refusal
+        local_only:
+          const: true
+        elapsed_seconds:
+          type: number
+          minimum: 0
+        retrieval_seconds:
+          type: number
+          minimum: 0
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Parent'
+          minItems: 0
+          maxItems: 0
+        generation:
+          $ref: '#/components/schemas/Refusal'
+    Absent:
+      type: object
+      additionalProperties: false
+      required:
+      - outcome
+      - local_only
+      - elapsed_seconds
+      - retrieval_seconds
+      - evidence
+      - generation
+      properties:
+        outcome:
+          const: model_reported_not_found
+        local_only:
+          const: true
+        elapsed_seconds:
+          type: number
+          minimum: 0
+        retrieval_seconds:
+          type: number
+          minimum: 0
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Parent'
+          minItems: 1
+          maxItems: 10
+        generation:
+          allOf:
+          - $ref: '#/components/schemas/Generation'
+          - properties:
+              text:
+                const: Not found in the provided context.
+    Failure:
+      type: object
+      additionalProperties: false
+      required:
+      - outcome
+      - local_only
+      - elapsed_seconds
+      - error
+      properties:
+        outcome:
+          const: error
+        local_only:
+          const: true
+        elapsed_seconds:
+          type: number
+          minimum: 0
+        error:
+          $ref: '#/components/schemas/Problem'
+    Unavailable:
+      type: object
+      additionalProperties: false
+      required:
+      - outcome
+      - local_only
+      - elapsed_seconds
+      - retrieval_seconds
+      - evidence
+      - generation
+      - error
+      properties:
+        outcome:
+          const: generation_unavailable
+        local_only:
+          const: true
+        elapsed_seconds:
+          type: number
+          minimum: 0
+        retrieval_seconds:
+          type: number
+          minimum: 0
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Parent'
+          minItems: 1
+          maxItems: 10
+        generation:
+          const: null
+        error:
+          $ref: '#/components/schemas/Problem'
+    Failed:
+      type: object
+      additionalProperties: false
+      required:
+      - outcome
+      - local_only
+      - elapsed_seconds
+      - retrieval_seconds
+      - evidence
+      - generation
+      - error
+      properties:
+        outcome:
+          const: generation_failed
+        local_only:
+          const: true
+        elapsed_seconds:
+          type: number
+          minimum: 0
+        retrieval_seconds:
+          type: number
+          minimum: 0
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Parent'
+          minItems: 1
+          maxItems: 10
+        generation:
+          const: null
+        error:
+          $ref: '#/components/schemas/Problem'
