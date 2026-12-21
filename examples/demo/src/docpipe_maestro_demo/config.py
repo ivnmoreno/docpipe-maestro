@@ -17,7 +17,7 @@ ROOT = DEMO.parents[1]
 HOST = "127.0.0.1"
 BASE = "http://127.0.0.1:11434"
 EMBED = "ollama/nomic-embed-text"
-GENERATE = "ollama/llama3.2"
+GENERATE = "ollama/qwen3.5:4b"
 COLLECTION = "demo_policy"
 # No runtime switch. Replacing this denial requires another reviewed G1.
 TRANSPORT_VERIFIED: Final = False

@@ -20,7 +20,9 @@ def models(data: dict[str, Any]) -> tuple[str, str, str]:
         name = item.get("name") if isinstance(item, dict) else None
         if not isinstance(name, str) or not name or name.strip() != name:
             raise ValueError
-        short = name.removesuffix(":latest")
+        short = name
+        if name.endswith(":latest") and name.count(":") == 1:
+            short = name.removesuffix(":latest")
         if short in expected:
             if (
                 short in found

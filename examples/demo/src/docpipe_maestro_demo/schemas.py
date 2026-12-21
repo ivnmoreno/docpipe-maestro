@@ -33,7 +33,7 @@ class Health(Closed):
     revision: str | None
     dirty: bool | None
     embed_model: Literal["ollama/nomic-embed-text"] = "ollama/nomic-embed-text"
-    generation_model: Literal["ollama/llama3.2"] = "ollama/llama3.2"
+    generation_model: Literal["ollama/qwen3.5:4b"] = "ollama/qwen3.5:4b"
     pii_policy_enabled: Literal[False] = False
 
 
@@ -141,7 +141,7 @@ class AskRequest(RetrieveRequest):
 
 
 class Generation(Closed):
-    model: Literal["ollama/llama3.2"]
+    model: Literal["ollama/qwen3.5:4b"]
     text: str = Field(min_length=1)
     finish_reason: str | None
     truncated: bool

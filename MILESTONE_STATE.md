@@ -15,7 +15,7 @@
 
 - Real local frontend before static replay; one repository and existing constitution/SpecKit integration. No separate app repo, no core API changes or release tag.
 - HTML/CSS/JS + FastAPI/Uvicorn, separate companion uv environment, local checkout dependency, actual installed version displayed.
-- Loopback `127.0.0.1:8766`, configurable port, fixed loopback Ollama `127.0.0.1:11434`, `ollama/nomic-embed-text` and `ollama/llama3.2`, local_only true.
+- Loopback `127.0.0.1:8766`, configurable port, fixed loopback Ollama `127.0.0.1:11434`, `ollama/nomic-embed-text` and `ollama/qwen3.5:4b`, local_only true.
 - Explicit sample-only ingestion, POLICY, dedicated app-owned persistence, live retrieval/answer and dashboard in M1. Arbitrary local documents, settings, evaluation, audit, replay later.
 - Primary: Codex GPT-6.3 Astra until weekly limit; local availability/model selection not yet independently verified. Fallback: `agy --model gemini-4-hydrogen-medium --effort medium` (identifier previously observed). Never concurrent writers.
 - Deterministic-first; do not consume agent tokens for mechanical file operations. One milestone per chat. Preserve sibling repos and user changes.
@@ -32,3 +32,5 @@
 ## Next action
 
 Run existing SpecKit specify/plan/tasks/analyze skills for Feature 016 with Codex in this repository; stop for control-plane review of planning artifacts before implementing. Continue with AGY only if primary quota exhausted, same artifacts, no regeneration.
+
+- M1 model decision (2026-12-21): local generation uses `ollama/qwen3.5:4b` only in Studio; the core defaults and embedding model are unchanged. Prior verification is historical; repeat model-sensitive controlled G1/G2 and companion/hosted checks and retain all live acceptance and dependency gates. Thinking-disabled Studio generation remains pending verification through the actual LiteLLM path.

@@ -16,7 +16,7 @@ The following field names are exact. `Envelope` and `Timing` describe shared res
 | --- | --- |
 | `Health.app`, `Health.engine_version` | Docpipe Maestro Studio and the actual nonempty installed engine version, resolved before readiness checks. |
 | `Health.revision`, `Health.dirty` | Checkout revision string and Boolean change indicator, each null when unknown. |
-| `Health.embed_model`, `Health.generation_model` | Fixed to `ollama/nomic-embed-text` and `ollama/llama3.2`, respectively. |
+| `Health.embed_model`, `Health.generation_model` | Fixed to `ollama/nomic-embed-text` and `ollama/qwen3.5:4b`, respectively. |
 | `Health.pii_policy_enabled` | False for the public sample. Independent of local-only operation. |
 | `Envelope.local_only`, `Envelope.outcome` | True and the route-specific outcome literal in [OpenAPI](contracts/openapi.yaml), including failures. This describes policy, not evidence of network isolation. |
 | `Preflight.service` | One bounded probe yields `reachable`, `unavailable`, `invalid` or `blocked` per [inventory rules](contracts/http.md#operations). |

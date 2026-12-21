@@ -686,7 +686,7 @@ components:
           type: string
           minLength: 1
         model:
-          const: ollama/llama3.2
+          const: ollama/qwen3.5:4b
         finish_reason:
           type:
           - string
@@ -814,7 +814,7 @@ components:
         embed_model:
           const: ollama/nomic-embed-text
         generation_model:
-          const: ollama/llama3.2
+          const: ollama/qwen3.5:4b
         pii_policy_enabled:
           const: false
     Preflight:

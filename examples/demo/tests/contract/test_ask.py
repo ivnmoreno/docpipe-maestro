@@ -27,7 +27,7 @@ def test_answer(client: TestClient, controlled: Server) -> None:
     controlled.models = ["nomic-embed-text"]
     ask("???", "empty_context_refusal")
     ask("leave", "generation_unavailable")
-    controlled.models.append("llama3.2")
+    controlled.models.append("qwen3.5:4b")
     ask("leave", "generated_answer")
     controlled.reply = "Not found in the provided context."
     ask("leave", "model_reported_not_found")

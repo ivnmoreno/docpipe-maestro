@@ -42,9 +42,14 @@ def test_probe(provider: Server) -> None:
     from docpipe_maestro_demo.preflight import probe
 
     assert probe() == ("reachable", "present", "present")
-    provider.models = ["llama3.2:other", "nomic-embed-text"]
-    assert probe() == ("reachable", "present", "missing")
-    provider.models = ["llama3.2", "llama3.2:latest"]
+    for wrong in ("qwen3.5", "qwen3.5:2b", "qwen3.5:latest", "qwen3.5:4b:latest"):
+        provider.models = [wrong, "nomic-embed-text"]
+        assert probe() == ("reachable", "present", "missing")
+    provider.models = ["qwen3.5:4b", "nomic-embed-text:latest"]
+    assert probe() == ("reachable", "present", "present")
+    provider.models = ["qwen3.5:4b", "qwen3.5:4b"]
+    assert probe()[0] == "invalid"
+    provider.models = ["nomic-embed-text", "nomic-embed-text:latest"]
     assert probe()[0] == "invalid"
     provider.inventory = []
     assert probe()[0] == "invalid"
@@ -133,7 +138,7 @@ def test_launch_in_process(workspace: Path, monkeypatch: pytest.MonkeyPatch) -> 
         None,
         [None],
         [{"name": " "}],
-        [{"name": "llama3.2", "remote_host": "invalid"}],
+        [{"name": "qwen3.5:4b", "remote_host": "invalid"}],
         [{"name": "nomic-embed-text", "model": "different"}],
     ],
 )

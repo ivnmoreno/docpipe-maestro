@@ -60,7 +60,7 @@ def isolated() -> str:
 class Server:
     def __init__(self) -> None:
         self.events: list[tuple[int, str, int]] = []
-        self.models = ["nomic-embed-text:latest", "llama3.2"]
+        self.models = ["nomic-embed-text:latest", "qwen3.5:4b"]
         self.reply = "Synthetic control"
         self.redirect: tuple[int, str] | None = None
         self.legacy = False
@@ -99,7 +99,7 @@ class Server:
         if self.fail_generation:
             return 500, {}
         return 200, {
-            "model": "llama3.2",
+            "model": "qwen3.5:4b",
             "created_at": "2026-01-01T00:00:00Z",
             "response": self.reply,
             "message": {"role": "assistant", "content": self.reply},

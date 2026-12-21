@@ -20,7 +20,7 @@ The [intent](intent.md), [roadmap](../../MILESTONE_ROADMAP.md) and [milestone st
 | Storage | `examples/demo/.demo-data/store/`, collection `demo_policy`. Only the engine manages its manifest, lexical index and vector store. Separate private working and staging paths. |
 | Testing | Ruff format, lint and security, strict Mypy, pytest and pytest-cov, HTTP client and schema checks, Python Playwright, real engine and local Ollama. Two independent coverage reports. |
 | Performance goals | Health and UI independent of model work. Inventory deadline 2 seconds. Show pending state before network work and measure real durations. No promised generation latency. Measure peak usage on the 16 GB CPU-only target. |
-| Constraints | Bind `127.0.0.1:8766`, validated port override only. One worker, no reload. Fixed Ollama `http://127.0.0.1:11434`, `ollama/nomic-embed-text`, `ollama/llama3.2`, local_only true. No external runtime traffic. |
+| Constraints | Bind `127.0.0.1:8766`, validated port override only. One worker, no reload. Fixed Ollama `http://127.0.0.1:11434`, `ollama/nomic-embed-text`, `ollama/qwen3.5:4b`, local_only true. No external runtime traffic. |
 | Scale and scope | Two views, six JSON operations, five documents, one owner and one engine operation at a time. 16 KiB bodies, 1–2,000 character questions and at most ten ordered results. |
 
 ## Constitution Check

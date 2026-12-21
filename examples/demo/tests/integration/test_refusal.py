@@ -95,7 +95,7 @@ def worker(work: Path) -> None:
         else:
             raise AssertionError
         assert count == 0
-        server.models.append("llama3.2")
+        server.models.append("qwen3.5:4b")
         server.reply = refusal
         report = {
             "observer": "sys.setprofile on unwrapped public litellm.completion, separate process",

@@ -59,7 +59,7 @@ ERRORS = {
     "generation_missing": (
         503,
         "Generation model missing.",
-        "Prepare llama3.2 locally. Retrieval remains available.",
+        "Prepare qwen3.5:4b locally. Retrieval remains available.",
     ),
     "status_unavailable": (
         503,
